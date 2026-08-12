@@ -9,6 +9,7 @@
   --accent: #3c37c9;
   --accent-wash: #ecebfa;
   --danger: #b4472c;
+  --warn: #8a6410;
   --danger-wash: #fbeeea;
 
   --radius: 6px;
@@ -261,6 +262,30 @@ body {
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.02em;
+}
+
+/* Deadline chip. Neutral by default, outlined when close, filled once past due,
+   so a full column reads as a severity gradient at a glance. */
+.chip {
+  padding: 1px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.chip--soon {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+.chip--overdue {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #ffffff;
+  font-weight: 500;
 }
 
 /* ---------- Modal ---------- */

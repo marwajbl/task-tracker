@@ -4,6 +4,7 @@ Validation lives here so that malformed input is rejected with a 422 before it
 reaches the data layer. The route handlers stay thin as a result.
 """
 
+from datetime import date
 from enum import Enum
 from typing import Optional
 
@@ -46,6 +47,7 @@ class TaskCreate(BaseModel):
     status: Status = Status.todo
     priority: Priority = Priority.medium
     assignee: Optional[str] = None
+    due_date: Optional[date] = None
 
     @field_validator("title")
     @classmethod
@@ -72,6 +74,7 @@ class TaskUpdate(BaseModel):
     status: Optional[Status] = None
     priority: Optional[Priority] = None
     assignee: Optional[str] = None
+    due_date: Optional[date] = None
 
     @field_validator("title")
     @classmethod
@@ -96,5 +99,7 @@ class Task(BaseModel):
     status: Status
     priority: Priority
     assignee: Optional[str]
+    due_date: Optional[date]
     created_at: str
     updated_at: str
+    is_overdue: bool

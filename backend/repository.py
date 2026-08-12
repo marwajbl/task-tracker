@@ -4,14 +4,15 @@ Keeping SQL in one module means the route handlers never build queries, and the
 filter logic has a single place to be tested from.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from backend import db
 from backend.models import Priority, Status, TaskCreate, TaskUpdate
 
 TASK_COLUMNS = (
-    "id, title, description, status, priority, assignee, created_at, updated_at"
+    "id, title, description, status, priority, assignee, due_date, "
+    "created_at, updated_at"
 )
 
 
@@ -19,8 +20,23 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _today() -> str:
+    return date.today().isoformat()
+
+
 def _row_to_dict(row) -> dict[str, Any]:
-    return dict(row)
+    """Add the derived is_overdue flag.
+
+    Overdue is computed here rather than in the browser so that the ?overdue
+    filter and the card badge can never disagree. A task counts as overdue when
+    it has a due date in the past and has not reached the done column.
+    """
+    task = dict(row)
+    due_date = task.get("due_date")
+    task["is_overdue"] = bool(
+        due_date and due_date < _today() and task["status"] != "done"
+    )
+    return task
 
 
 def create(payload: TaskCreate) -> dict[str, Any]:
@@ -29,8 +45,9 @@ def create(payload: TaskCreate) -> dict[str, Any]:
         cursor = conn.execute(
             """
             INSERT INTO tasks
-                (title, description, status, priority, assignee, created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
+                (title, description, status, priority, assignee, due_date,
+                 created_at, updated_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.title,
@@ -38,6 +55,7 @@ def create(payload: TaskCreate) -> dict[str, Any]:
                 payload.status.value,
                 payload.priority.value,
                 payload.assignee,
+                payload.due_date.isoformat() if payload.due_date else None,
                 timestamp,
                 timestamp,
             ),
@@ -58,6 +76,7 @@ def list_tasks(
     status: Optional[Status] = None,
     priority: Optional[Priority] = None,
     assignee: Optional[str] = None,
+    overdue: Optional[bool] = None,
 ) -> list[dict[str, Any]]:
     clauses: list[str] = []
     params: list[Any] = []
@@ -71,6 +90,12 @@ def list_tasks(
     if assignee:
         clauses.append("LOWER(assignee) = ?")
         params.append(assignee.strip().lower())
+    if overdue is not None:
+        # ISO-8601 dates sort correctly as text, so a string comparison is a
+        # valid date comparison here and keeps the filter in SQL.
+        condition = "(due_date IS NOT NULL AND due_date < ? AND status != 'done')"
+        clauses.append(condition if overdue else f"NOT {condition}")
+        params.append(_today())
 
     where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
     query = f"SELECT {TASK_COLUMNS} FROM tasks {where} ORDER BY id"
@@ -78,6 +103,14 @@ def list_tasks(
     with db.connection() as conn:
         rows = conn.execute(query, params).fetchall()
     return [_row_to_dict(row) for row in rows]
+
+
+def _to_sql(value: Any) -> Any:
+    if isinstance(value, date):
+        return value.isoformat()
+    if hasattr(value, "value"):  # Enum
+        return value.value
+    return value
 
 
 def update(task_id: int, payload: TaskUpdate) -> Optional[dict[str, Any]]:
@@ -93,7 +126,7 @@ def update(task_id: int, payload: TaskUpdate) -> Optional[dict[str, Any]]:
     params: list[Any] = []
     for field, value in changes.items():
         assignments.append(f"{field} = ?")
-        params.append(value.value if hasattr(value, "value") else value)
+        params.append(_to_sql(value))
 
     assignments.append("updated_at = ?")
     params.append(_now())

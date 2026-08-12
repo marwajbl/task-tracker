@@ -37,6 +37,15 @@
       <input id="filter-assignee" type="text" placeholder="Any name" />
     </label>
 
+    <label class="field field--inline">
+      <span class="field__label">Deadline</span>
+      <select id="filter-overdue">
+        <option value="">All tasks</option>
+        <option value="true">Overdue only</option>
+        <option value="false">Hide overdue</option>
+      </select>
+    </label>
+
     <button class="button button--quiet" id="clear-filters">Clear filters</button>
   </section>
 
@@ -91,10 +100,17 @@
         </label>
       </div>
 
-      <label class="field">
-        <span class="field__label">Assignee</span>
-        <input id="input-assignee" type="text" maxlength="100" />
-      </label>
+      <div class="field-row">
+        <label class="field">
+          <span class="field__label">Assignee</span>
+          <input id="input-assignee" type="text" maxlength="100" />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Due date</span>
+          <input id="input-due-date" type="date" />
+        </label>
+      </div>
 
       <p class="modal__error" id="modal-error" role="alert" hidden></p>
 

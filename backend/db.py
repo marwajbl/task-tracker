@@ -24,6 +24,13 @@ CREATE TABLE IF NOT EXISTS tasks (
 );
 """
 
+# Columns added after the first release. Existing databases are migrated in
+# place by init_db so that a developer pulling this branch does not have to
+# delete their tasks.db.
+ADDED_COLUMNS = {
+    "due_date": "TEXT",
+}
+
 
 def db_path() -> str:
     return os.environ.get("TASK_TRACKER_DB", DEFAULT_DB_PATH)
@@ -43,3 +50,7 @@ def connection():
 def init_db() -> None:
     with connection() as conn:
         conn.executescript(SCHEMA)
+        existing = {row["name"] for row in conn.execute("PRAGMA table_info(tasks)")}
+        for column, definition in ADDED_COLUMNS.items():
+            if column not in existing:
+                conn.execute(f"ALTER TABLE tasks ADD COLUMN {column} {definition}")

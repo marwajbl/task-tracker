@@ -46,9 +46,11 @@ function activeFilters() {
   const params = new URLSearchParams();
   const priority = el("filter-priority").value;
   const assignee = el("filter-assignee").value.trim();
+  const overdue = el("filter-overdue").value;
 
   if (priority) params.set("priority", priority);
   if (assignee) params.set("assignee", assignee);
+  if (overdue) params.set("overdue", overdue);
 
   return params;
 }
@@ -114,9 +116,48 @@ function buildCard(task) {
   meta.className = "card__meta";
   meta.append(textSpan(task.priority.toUpperCase()));
   if (task.assignee) meta.append(textSpan(task.assignee));
+  if (task.due_date) meta.append(buildDueChip(task));
   card.append(meta);
 
   return card;
+}
+
+/* The chip has three levels. Overdue comes from the server's is_overdue flag,
+   which is the same value the ?overdue filter uses, so a badge and a filter can
+   never disagree. "Due soon" is presentation only and is deliberately not
+   filterable, which is why computing it in the browser is safe. */
+function buildDueChip(task) {
+  const chip = document.createElement("span");
+  chip.className = "chip";
+
+  if (task.is_overdue) {
+    chip.classList.add("chip--overdue");
+    chip.textContent = `Overdue ${formatDue(task.due_date)}`;
+  } else if (daysUntil(task.due_date) <= 2 && task.status !== "done") {
+    chip.classList.add("chip--soon");
+    chip.textContent = `Due ${formatDue(task.due_date)}`;
+  } else {
+    chip.textContent = `Due ${formatDue(task.due_date)}`;
+  }
+  return chip;
+}
+
+function daysUntil(isoDate) {
+  const target = new Date(`${isoDate}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / 86400000);
+}
+
+function formatDue(isoDate) {
+  const days = daysUntil(isoDate);
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  if (days === -1) return "since yesterday";
+  return new Date(`${isoDate}T00:00:00`).toLocaleDateString(undefined, {
+    day: "numeric",
+    month: "short",
+  });
 }
 
 function textSpan(text) {
@@ -148,6 +189,7 @@ function openModal(task = null) {
   el("input-status").value = task ? task.status : "todo";
   el("input-priority").value = task ? task.priority : "medium";
   el("input-assignee").value = task && task.assignee ? task.assignee : "";
+  el("input-due-date").value = task && task.due_date ? task.due_date : "";
 
   el("delete-task").hidden = task === null;
   hideModalError();
@@ -177,6 +219,7 @@ function collectPayload() {
     status: el("input-status").value,
     priority: el("input-priority").value,
     assignee: el("input-assignee").value.trim() || null,
+    due_date: el("input-due-date").value || null,
   };
 }
 
@@ -220,9 +263,11 @@ el("delete-task").addEventListener("click", deleteTask);
 
 el("filter-priority").addEventListener("change", loadTasks);
 el("filter-assignee").addEventListener("input", debounce(loadTasks, 250));
+el("filter-overdue").addEventListener("change", loadTasks);
 el("clear-filters").addEventListener("click", () => {
   el("filter-priority").value = "";
   el("filter-assignee").value = "";
+  el("filter-overdue").value = "";
   loadTasks();
 });
 

@@ -34,8 +34,14 @@ def list_tasks(
     status: Optional[Status] = None,
     priority: Optional[Priority] = None,
     assignee: Optional[str] = Query(default=None, max_length=100),
+    overdue: Optional[bool] = Query(
+        default=None,
+        description="true returns only overdue tasks, false only tasks that are not.",
+    ),
 ) -> list[dict]:
-    return repository.list_tasks(status=status, priority=priority, assignee=assignee)
+    return repository.list_tasks(
+        status=status, priority=priority, assignee=assignee, overdue=overdue
+    )
 
 
 @app.post("/api/tasks", response_model=Task, status_code=201)
