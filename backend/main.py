@@ -38,9 +38,17 @@ def list_tasks(
         default=None,
         description="true returns only overdue tasks, false only tasks that are not.",
     ),
+    tag: list[str] = Query(
+        default=[],
+        description="Repeatable. Multiple tags narrow the result to tasks holding all of them.",
+    ),
 ) -> list[dict]:
     return repository.list_tasks(
-        status=status, priority=priority, assignee=assignee, overdue=overdue
+        status=status,
+        priority=priority,
+        assignee=assignee,
+        overdue=overdue,
+        tags=tag,
     )
 
 

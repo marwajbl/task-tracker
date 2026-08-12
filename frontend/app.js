@@ -51,6 +51,7 @@ function activeFilters() {
   if (priority) params.set("priority", priority);
   if (assignee) params.set("assignee", assignee);
   if (overdue) params.set("overdue", overdue);
+  parseTags(el("filter-tags").value).forEach((tag) => params.append("tag", tag));
 
   return params;
 }
@@ -94,11 +95,19 @@ function render() {
 }
 
 function buildCard(task) {
-  const card = document.createElement("button");
+  const card = document.createElement("article");
   card.className = "card";
-  card.type = "button";
   card.dataset.priority = task.priority;
+  card.tabIndex = 0;
+  card.setAttribute("role", "button");
+  card.setAttribute("aria-label", `Edit ${task.title}`);
   card.addEventListener("click", () => openModal(task));
+  card.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      openModal(task);
+    }
+  });
 
   const title = document.createElement("h3");
   title.className = "card__title";
@@ -119,7 +128,26 @@ function buildCard(task) {
   if (task.due_date) meta.append(buildDueChip(task));
   card.append(meta);
 
+  if (task.tags.length > 0) {
+    const tagList = document.createElement("ul");
+    tagList.className = "card__tags";
+    task.tags.forEach((tag) => {
+      const item = document.createElement("li");
+      item.className = "tag";
+      item.textContent = tag;
+      tagList.append(item);
+    });
+    card.append(tagList);
+  }
+
   return card;
+}
+
+function parseTags(raw) {
+  return raw
+    .split(",")
+    .map((tag) => tag.trim())
+    .filter(Boolean);
 }
 
 /* The chip has three levels. Overdue comes from the server's is_overdue flag,
@@ -190,6 +218,7 @@ function openModal(task = null) {
   el("input-priority").value = task ? task.priority : "medium";
   el("input-assignee").value = task && task.assignee ? task.assignee : "";
   el("input-due-date").value = task && task.due_date ? task.due_date : "";
+  el("input-tags").value = task ? task.tags.join(", ") : "";
 
   el("delete-task").hidden = task === null;
   hideModalError();
@@ -220,6 +249,7 @@ function collectPayload() {
     priority: el("input-priority").value,
     assignee: el("input-assignee").value.trim() || null,
     due_date: el("input-due-date").value || null,
+    tags: parseTags(el("input-tags").value),
   };
 }
 
@@ -264,10 +294,12 @@ el("delete-task").addEventListener("click", deleteTask);
 el("filter-priority").addEventListener("change", loadTasks);
 el("filter-assignee").addEventListener("input", debounce(loadTasks, 250));
 el("filter-overdue").addEventListener("change", loadTasks);
+el("filter-tags").addEventListener("input", debounce(loadTasks, 250));
 el("clear-filters").addEventListener("click", () => {
   el("filter-priority").value = "";
   el("filter-assignee").value = "";
   el("filter-overdue").value = "";
+  el("filter-tags").value = "";
   loadTasks();
 });
 

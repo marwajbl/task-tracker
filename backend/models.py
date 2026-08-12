@@ -11,6 +11,8 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, field_validator
 
 MAX_TITLE_LENGTH = 200
+MAX_TAGS = 5
+MAX_TAG_LENGTH = 20
 
 
 class Status(str, Enum):
@@ -32,6 +34,30 @@ def _clean_required_text(value: str, field: str) -> str:
     return cleaned
 
 
+def normalise_tags(values: Optional[list[str]]) -> list[str]:
+    """Trim, lowercase and de-duplicate tags, preserving first-seen order.
+
+    Lowercasing is deliberate: "Urgent" and "urgent" are the same label to a
+    user, and letting both exist would silently split every tag filter.
+    """
+    if values is None:
+        return []
+
+    cleaned: list[str] = []
+    for raw in values:
+        tag = raw.strip().lower()
+        if not tag:
+            raise ValueError("tags cannot contain blank values")
+        if len(tag) > MAX_TAG_LENGTH:
+            raise ValueError(f"each tag must be {MAX_TAG_LENGTH} characters or fewer")
+        if tag not in cleaned:
+            cleaned.append(tag)
+
+    if len(cleaned) > MAX_TAGS:
+        raise ValueError(f"a task can have at most {MAX_TAGS} tags")
+    return cleaned
+
+
 def _clean_optional_text(value: Optional[str]) -> Optional[str]:
     if value is None:
         return None
@@ -48,6 +74,12 @@ class TaskCreate(BaseModel):
     priority: Priority = Priority.medium
     assignee: Optional[str] = None
     due_date: Optional[date] = None
+    tags: list[str] = []
+
+    @field_validator("tags")
+    @classmethod
+    def validate_tags(cls, value: list[str]) -> list[str]:
+        return normalise_tags(value)
 
     @field_validator("title")
     @classmethod
@@ -75,6 +107,13 @@ class TaskUpdate(BaseModel):
     priority: Optional[Priority] = None
     assignee: Optional[str] = None
     due_date: Optional[date] = None
+    tags: Optional[list[str]] = None
+
+    @field_validator("tags")
+    @classmethod
+    def validate_tags(cls, value: Optional[list[str]]) -> list[str]:
+        # An explicit null clears every tag; omitting the field leaves them alone.
+        return normalise_tags(value)
 
     @field_validator("title")
     @classmethod
@@ -100,6 +139,7 @@ class Task(BaseModel):
     priority: Priority
     assignee: Optional[str]
     due_date: Optional[date]
+    tags: list[str]
     created_at: str
     updated_at: str
     is_overdue: bool

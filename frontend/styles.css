@@ -264,6 +264,29 @@ body {
   letter-spacing: 0.02em;
 }
 
+.card__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: 1px var(--space-2);
+  border-radius: var(--radius);
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.field__hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 /* Deadline chip. Neutral by default, outlined when close, filled once past due,
    so a full column reads as a severity gradient at a glance. */
 .chip {

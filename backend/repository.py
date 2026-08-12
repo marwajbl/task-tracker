@@ -4,6 +4,7 @@ Keeping SQL in one module means the route handlers never build queries, and the
 filter logic has a single place to be tested from.
 """
 
+import json
 from datetime import date, datetime, timezone
 from typing import Any, Optional
 
@@ -11,7 +12,7 @@ from backend import db
 from backend.models import Priority, Status, TaskCreate, TaskUpdate
 
 TASK_COLUMNS = (
-    "id, title, description, status, priority, assignee, due_date, "
+    "id, title, description, status, priority, assignee, due_date, tags, "
     "created_at, updated_at"
 )
 
@@ -32,6 +33,7 @@ def _row_to_dict(row) -> dict[str, Any]:
     it has a due date in the past and has not reached the done column.
     """
     task = dict(row)
+    task["tags"] = json.loads(task.get("tags") or "[]")
     due_date = task.get("due_date")
     task["is_overdue"] = bool(
         due_date and due_date < _today() and task["status"] != "done"
@@ -45,9 +47,9 @@ def create(payload: TaskCreate) -> dict[str, Any]:
         cursor = conn.execute(
             """
             INSERT INTO tasks
-                (title, description, status, priority, assignee, due_date,
+                (title, description, status, priority, assignee, due_date, tags,
                  created_at, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 payload.title,
@@ -56,6 +58,7 @@ def create(payload: TaskCreate) -> dict[str, Any]:
                 payload.priority.value,
                 payload.assignee,
                 payload.due_date.isoformat() if payload.due_date else None,
+                json.dumps(payload.tags),
                 timestamp,
                 timestamp,
             ),
@@ -77,6 +80,7 @@ def list_tasks(
     priority: Optional[Priority] = None,
     assignee: Optional[str] = None,
     overdue: Optional[bool] = None,
+    tags: Optional[list[str]] = None,
 ) -> list[dict[str, Any]]:
     clauses: list[str] = []
     params: list[Any] = []
@@ -102,10 +106,22 @@ def list_tasks(
 
     with db.connection() as conn:
         rows = conn.execute(query, params).fetchall()
-    return [_row_to_dict(row) for row in rows]
+    results = [_row_to_dict(row) for row in rows]
+
+    # Tag matching happens in Python rather than SQL. SQLite has no array type,
+    # so the alternative was either LIKE against the raw JSON (which would match
+    # substrings of other tags) or a normalised tag table (out of scope for this
+    # sprint). Board-sized result sets make the cost irrelevant.
+    if tags:
+        wanted = {tag.strip().lower() for tag in tags if tag.strip()}
+        results = [task for task in results if wanted.issubset(set(task["tags"]))]
+
+    return results
 
 
 def _to_sql(value: Any) -> Any:
+    if isinstance(value, list):
+        return json.dumps(value)
     if isinstance(value, date):
         return value.isoformat()
     if hasattr(value, "value"):  # Enum

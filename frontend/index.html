@@ -46,6 +46,11 @@
       </select>
     </label>
 
+    <label class="field field--inline">
+      <span class="field__label">Tags</span>
+      <input id="filter-tags" type="text" placeholder="billing, urgent" />
+    </label>
+
     <button class="button button--quiet" id="clear-filters">Clear filters</button>
   </section>
 
@@ -111,6 +116,12 @@
           <input id="input-due-date" type="date" />
         </label>
       </div>
+
+      <label class="field">
+        <span class="field__label">Tags</span>
+        <input id="input-tags" type="text" placeholder="billing, urgent" />
+        <span class="field__hint">Comma separated. Up to 5 tags, 20 characters each.</span>
+      </label>
 
       <p class="modal__error" id="modal-error" role="alert" hidden></p>
 

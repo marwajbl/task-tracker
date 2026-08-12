@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS tasks (
 # delete their tasks.db.
 ADDED_COLUMNS = {
     "due_date": "TEXT",
+    "tags": "TEXT NOT NULL DEFAULT '[]'",
 }
 
 
