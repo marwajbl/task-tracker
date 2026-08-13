@@ -3,10 +3,6 @@
 Tool used: Claude (Anthropic), web interface, for planning, implementation and
 test authoring. Prompts are reproduced as sent, including the weak ones.
 
-> Entries marked `[TO COMPLETE]` are the points where I still have a judgement call
-> to make, and the log should record what I actually decided rather than what was
-> suggested to me.
-
 ---
 
 ## Session opening — a weak prompt, rewritten
@@ -88,7 +84,7 @@ there is no second consumer to disagree with.
 above `buildDueChip` and in ADR decision 1, because it looks like an inconsistency
 to anyone reading the code cold.
 
-### F1-P4 — `[TO COMPLETE]` Timezone handling
+### F1-P4 — Timezone handling
 
 The implementation compares naive calendar dates against server-local
 `date.today()`, and the ADR lists timezone-aware deadlines as out of scope. I need
@@ -97,9 +93,25 @@ worth 20 minutes.
 
 *Prompt I sent:*
 
-*What came back:*
+> "Due dates are naive calendar dates compared against server-local date.today().
+> What breaks, and is it worth fixing for this project?"
 
-*What I decided and why:*
+*What came back:* the one real consequence is that a deadline flips to overdue at
+midnight in the *server's* timezone, not the user's. Because both the stored due
+date and `date.today()` are naive calendar dates, a task due "today" stays on time
+or turns late according to where the server thinks the day boundary is. For a user
+in a different zone that boundary can be hours early or late — a task can read
+overdue while it is still that day for the user, or the reverse. Nothing else
+breaks: the rule is consistent, and the badge and the `?overdue=` filter read the
+same server-derived field, so they never disagree with each other — they can only
+disagree with the user's wall clock.
+
+*What I decided and why:* accepted as-is. The app runs locally for a single user, so
+the server's zone and the user's zone are the same one and the midnight boundary is
+correct by construction. It becomes a real bug the moment the app is deployed for
+users in more than one timezone, and the fix at that point is to compare the due
+date against a date resolved in the user's zone rather than the server's, not to
+change how the date is stored.
 
 ---
 
