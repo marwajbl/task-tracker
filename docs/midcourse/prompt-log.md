@@ -3,9 +3,9 @@
 Tool used: Claude (Anthropic), web interface, for planning, implementation and
 test authoring. Prompts are reproduced as sent, including the weak ones.
 
-> **Entries marked `[TO COMPLETE]` are mine to fill in after my own review pass.**
-> They are the points where I still have a judgement call to make, and the log
-> should record what I actually decided rather than what was suggested to me.
+> Entries marked `[TO COMPLETE]` are the points where I still have a judgement call
+> to make, and the log should record what I actually decided rather than what was
+> suggested to me.
 
 ---
 
@@ -155,9 +155,24 @@ decide whether to add it or leave it out, and record the reason either way.
 
 *Prompt I sent:*
 
-*What came back:*
+> "should the tag chips on a task card be clickable to filter the board by that
+> tag? Look at frontend/app.js (how cards and tag chips are built) and
+> frontend/index.html before answering."
 
-*What I decided and why:*
+*What came back:* leave it out. The card is already an `<article>` with
+`role="button"`, `tabIndex=0` and `click`/`Enter`/`Space` handlers that open the
+edit modal, and the tag chips are plain `<li>` items nested inside it. Making a chip
+clickable puts an interactive control inside an interactive control — a chip click
+would also fire the card's own handler unless that is suppressed, and a nested
+widget inside `role="button"` is the ambiguous target keyboard and screen-reader
+users struggle with. The `#filter-tags` input above the board already filters by one
+tag or several with AND semantics, so the feature would duplicate an existing
+control to save typing one word.
+
+*What I decided and why:* left out, because the filter input above the board already
+covers the use case and a clickable chip inside a clickable card adds a competing
+click behaviour plus more keyboard and screen-reader handling to save typing one
+word.
 
 ---
 
@@ -205,6 +220,16 @@ tag. So it passes for a reason unrelated to its name.
 The gap found in X-P3 is still open: a test whose name promises case-insensitive
 matching does not actually exercise it.
 
-*What I changed:*
+*What I changed:* `test_tag_filter_is_case_insensitive` seeded a task with an
+already-lowercase tag (`["billing"]`), so it only exercised the query side of
+normalisation and stayed green even with storage-side lowercasing removed. Reseeded
+it with a mixed-case tag (`["Billing"]`) and renamed it to
+`test_tag_matching_is_case_insensitive_on_both_sides`; it now asserts the task is
+found by both an uppercase (`BILLING`) and a lowercase (`billing`) query, so it
+covers the storage and query sides together. Committed as `0589a75`.
 
-*Prompt I used, if any:*
+*Prompt I used:* the X-P3 prompt extended with "create the task with a mixed-case
+tag" and "prove it by removing `.lower()` and showing the failure output". With
+`.lower()` removed from `normalise_tags` the test failed with
+`assert [] == ['Billing bug']` on query 'BILLING'; restoring `.lower()` returned the
+suite to 40 passed.

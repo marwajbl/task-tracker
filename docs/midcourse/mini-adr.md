@@ -92,6 +92,6 @@ guards.
 ## Explicitly out of scope
 
 Drag-and-drop between columns, tag rename or merge, tag autocomplete, saved filter
-presets, recurring due dates, timezone-aware deadlines (dates are naive calendar
-dates compared against server-local `date.today()`), and per-user notification of
-overdue work.
+presets, clickable tag chips as a board filter shortcut, recurring due dates,
+timezone-aware deadlines (dates are naive calendar dates compared against
+server-local `date.today()`), and per-user notification of overdue work.
