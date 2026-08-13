@@ -160,7 +160,7 @@ regression test:
 would point at if asked what asking a targeted question is worth — the validator
 looked obviously correct on reading.
 
-### F2-P4 — `[TO COMPLETE]` Tag chips as filter controls
+### F2-P4 — Tag chips as filter controls
 
 Clicking a tag chip to filter the board was considered and dropped. I need to
 decide whether to add it or leave it out, and record the reason either way.
@@ -227,7 +227,7 @@ tag. So it passes for a reason unrelated to its name.
 
 **Recorded rather than fixed,** as a known gap in the suite.
 
-### X-P4 — `[TO COMPLETE]` My own review pass
+### X-P4 — My own review pass
 
 The gap found in X-P3 is still open: a test whose name promises case-insensitive
 matching does not actually exercise it.
