@@ -94,14 +94,19 @@ def test_filter_by_a_single_tag(client, make_task):
     assert [task["title"] for task in response.json()] == ["Billing bug"]
 
 
-def test_tag_filter_is_case_insensitive(client, make_task):
-    make_task(title="Billing bug", tags=["billing"])
+def test_tag_matching_is_case_insensitive_on_both_sides(client, make_task):
+    """Storage lowercases the tag and the filter lowercases the query, so a
+    mixed-case tag is found regardless of the case it is queried with. Seeding
+    with a mixed-case tag is deliberate: it exercises the storage side too, so
+    the test fails if lowercasing is dropped from either end."""
+    make_task(title="Billing bug", tags=["Billing"])
 
-    titles = [
-        task["title"] for task in client.get("/api/tasks", params={"tag": "BILLING"}).json()
-    ]
-
-    assert titles == ["Billing bug"]
+    for query in ("BILLING", "billing"):
+        titles = [
+            task["title"]
+            for task in client.get("/api/tasks", params={"tag": query}).json()
+        ]
+        assert titles == ["Billing bug"], f"query {query!r} did not match"
 
 
 def test_repeated_tag_params_require_all_tags(client, make_task):

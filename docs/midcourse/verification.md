@@ -88,7 +88,11 @@ wire.
 
 ## 4. Manual browser checks
 
-Run at <http://127.0.0.1:8000> with the board seeded by hand.
+Run at <http://127.0.0.1:8000> on 13 August 2026, Microsoft Edge on Windows 11,
+Python 3.14.4. Board seeded by hand with six tasks: one with no deadline, one due
+today, one due tomorrow, one due in two weeks, and two already overdue — one of
+which was created with the tags `Billing, billing, URGENT` to check normalisation
+through the UI rather than only through pytest.
 
 | Check | Expected | Result |
 | --- | --- | --- |
