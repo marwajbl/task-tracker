@@ -11,8 +11,8 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 
-from backend import db, repository
-from backend.models import (
+from app import db, repository
+from app.models import (
     InvalidStatusTransition,
     Priority,
     Status,

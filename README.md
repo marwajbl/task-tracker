@@ -9,7 +9,7 @@ served by the same process.
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn backend.main:app --reload
+uvicorn app.main:app --reload
 ```
 
 Then open <http://127.0.0.1:8000>. The API is under `/api`; interactive docs are at
@@ -19,7 +19,7 @@ new columns are added in place, so an existing database does not need deleting.
 Set `TASK_TRACKER_DB` to point at a different file:
 
 ```bash
-TASK_TRACKER_DB=scratch.db uvicorn backend.main:app --reload
+TASK_TRACKER_DB=scratch.db uvicorn app.main:app --reload
 ```
 
 ## Running the tests
@@ -50,7 +50,7 @@ server so the `overdue` filter and the badge in the UI cannot disagree.
 ## Repository layout
 
 ```
-backend/     FastAPI app, schemas, repository layer, SQLite access
+app/         FastAPI app, schemas, repository layer, SQLite access
 frontend/    index.html, styles.css, app.js  (no build step)
 tests/       pytest suite, one file per feature area
 docs/midcourse/   mid-course project documentation

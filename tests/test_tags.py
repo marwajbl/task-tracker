@@ -5,7 +5,7 @@ and over-long tags are rejected; at most five per task; ?tag is repeatable and
 narrows with AND semantics.
 """
 
-from backend.models import MAX_TAG_LENGTH, MAX_TAGS
+from app.models import MAX_TAG_LENGTH, MAX_TAGS
 
 
 def test_create_task_with_tags(client, make_task):

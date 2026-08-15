@@ -7,8 +7,8 @@ other's rows and the suite can run in any order.
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import db
-from backend.main import app
+from app import db
+from app.main import app
 
 
 @pytest.fixture()

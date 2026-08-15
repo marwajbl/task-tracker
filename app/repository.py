@@ -8,8 +8,8 @@ import json
 from datetime import date, datetime, timezone
 from typing import Any, Optional
 
-from backend import db
-from backend.models import (
+from app import db
+from app.models import (
     ALLOWED_TRANSITIONS,
     Priority,
     Status,
