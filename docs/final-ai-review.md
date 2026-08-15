@@ -60,4 +60,14 @@ switch. Re-verified with `docker exec tt whoami` (`appuser`) and
 
 ## Ownership statement
 
-> _[TO COMPLETE: ownership statement — to be written and signed by me.]_
+I directed the decisions in this project and verified the results myself. I chose
+the features, the overdue rule, the transition rule, and what to leave out of
+scope, and I ran every check recorded here, the tests, the browser passes, the
+Docker build, and the CI log. Where I disagreed with AI review findings I said so
+and why: I rejected the suggestion to rewrite an older evidence file, because it
+records a run that genuinely happened under the old package name, and I graded the
+f-string SQL finding a false positive after checking the interpolated values are
+module constants with every value parameterised. This project also came back Unmet
+once, for a rule missing from the base I had rebuilt, and fixing that taught me
+more than the parts that went smoothly. I'm comfortable submitting this because I
+can explain every file in it, including the ones I'd still change.
