@@ -31,7 +31,14 @@ async def lifespan(_: FastAPI):
 app = FastAPI(title="Task Tracker", version="1.0.0", lifespan=lifespan)
 
 
+# Health is exposed at two paths from one handler, so the response can never
+# differ between them. /api/health keeps this app's "everything under /api"
+# convention; /health is a plain alias because the project brief and its Docker
+# verification step probe /health specifically. Both are registered before the
+# StaticFiles mount at the bottom of this file — otherwise the catch-all static
+# handler would shadow /health and return the frontend instead of the JSON.
 @app.get("/api/health")
+@app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
 
