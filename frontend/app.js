@@ -2,6 +2,14 @@
 
 const STATUSES = ["todo", "in_progress", "done"];
 
+/* Display labels only. The transition rule itself is never restated here — the
+   backend sends each task's legal next steps in allowed_transitions. */
+const STATUS_LABELS = {
+  todo: "To do",
+  in_progress: "In progress",
+  done: "Done",
+};
+
 const el = (id) => document.getElementById(id);
 
 const state = {
@@ -208,12 +216,32 @@ function hideBanner() {
 
 /* ---------- Modal ---------- */
 
+/* Editing a task offers only its current status and the legal next step the
+   server reported; a new task can be created in any status. The list of moves
+   comes from the task's allowed_transitions, so the rule stays on the backend. */
+function statusOptionsFor(task) {
+  if (!task) return STATUSES;
+  return [task.status, ...task.allowed_transitions];
+}
+
+function renderStatusOptions(task) {
+  const select = el("input-status");
+  select.replaceChildren();
+  statusOptionsFor(task).forEach((status) => {
+    const option = document.createElement("option");
+    option.value = status;
+    option.textContent = STATUS_LABELS[status] || status;
+    select.append(option);
+  });
+}
+
 function openModal(task = null) {
   state.editingId = task ? task.id : null;
 
   el("modal-title").textContent = task ? "Edit task" : "New task";
   el("input-title").value = task ? task.title : "";
   el("input-description").value = task && task.description ? task.description : "";
+  renderStatusOptions(task);
   el("input-status").value = task ? task.status : "todo";
   el("input-priority").value = task ? task.priority : "medium";
   el("input-assignee").value = task && task.assignee ? task.assignee : "";

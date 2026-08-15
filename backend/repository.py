@@ -9,7 +9,14 @@ from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from backend import db
-from backend.models import Priority, Status, TaskCreate, TaskUpdate
+from backend.models import (
+    ALLOWED_TRANSITIONS,
+    Priority,
+    Status,
+    TaskCreate,
+    TaskUpdate,
+    ensure_valid_transition,
+)
 
 TASK_COLUMNS = (
     "id, title, description, status, priority, assignee, due_date, tags, "
@@ -38,6 +45,11 @@ def _row_to_dict(row) -> dict[str, Any]:
     task["is_overdue"] = bool(
         due_date and due_date < _today() and task["status"] != "done"
     )
+    # The legal next steps are derived from the same rule the update gate enforces,
+    # so the frontend can show only reachable statuses without restating the rule.
+    task["allowed_transitions"] = [
+        status.value for status in ALLOWED_TRANSITIONS[Status(task["status"])]
+    ]
     return task
 
 
@@ -137,6 +149,11 @@ def update(task_id: int, payload: TaskUpdate) -> Optional[dict[str, Any]]:
     changes = payload.model_dump(exclude_unset=True)
     if not changes:
         return existing
+
+    if payload.status is not None:
+        # The transition rule needs the current status, which the schema
+        # validators never see, so it is checked here at the single update gate.
+        ensure_valid_transition(Status(existing["status"]), payload.status)
 
     assignments: list[str] = []
     params: list[Any] = []

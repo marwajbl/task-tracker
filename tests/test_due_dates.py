@@ -59,6 +59,8 @@ def test_completing_a_task_clears_the_overdue_flag(client, make_task):
     task = make_task(title="Late but finished", due_date=YESTERDAY)
     assert task["is_overdue"] is True
 
+    # Reaching done is a two-step walk under the forward-only transition rule.
+    client.patch(f"/api/tasks/{task['id']}", json={"status": "in_progress"})
     updated = client.patch(
         f"/api/tasks/{task['id']}", json={"status": "done"}
     ).json()

@@ -80,6 +80,33 @@ alone while sending `null` clears them. Without this, moving a card between colu
 would wipe its tags and due date — the exact bug `test_tags_survive_an_unrelated_update`
 guards.
 
+### 7. Status transitions are forward-only, single-step, and enforced at the update gate
+
+A task may advance `todo → in_progress → done` one step at a time, or stay where it
+is. Skipping a step (`todo → done`) and every backwards move are rejected with 422,
+naming both the current and the attempted status. Setting a status to its current
+value is a no-op. Creating a task in any status is unaffected.
+
+This came from grader feedback, not my own review: the board accepted any change in
+any direction, and the baseline from Modules 1–3 requires illogical transitions to
+error.
+
+The rule is one mapping, `models.ALLOWED_TRANSITIONS`, enforced in
+`repository.update`. The task response carries a derived `allowed_transitions` field
+computed from the same mapping, so the frontend shows only reachable statuses
+without restating the rule.
+
+Alternatives considered:
+
+- **Validate at the schema boundary,** like every other field rule. Rejected: a
+  Pydantic validator sees only the incoming value, never the task's current status,
+  so it cannot tell a legal step from an illegal one. The check has to live where
+  both statuses are known, which is the update gate in `repository.update`.
+- **Enforce in the UI only,** by hiding illegal options. Rejected as the sole guard:
+  it is bypassable by any direct API call and would leave the documented contract
+  unprotected. The modal still narrows the options, but it derives them from the
+  backend rather than owning the rule.
+
 ## Consequences
 
 - One rule for overdue, consumed by both the filter and the UI.
@@ -87,7 +114,9 @@ guards.
   Documented above with the trigger for revisiting it.
 - No build step and no migration tool were added, so the run instructions are still
   three commands.
-- 28 new tests, 40 total.
+- Status transitions are constrained on the server, and the modal derives its
+  options from the same rule rather than duplicating it.
+- 28 tests for the two features, then 13 more for the transition rule — 53 total.
 
 ## Explicitly out of scope
 

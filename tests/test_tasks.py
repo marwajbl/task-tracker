@@ -70,11 +70,12 @@ def test_get_missing_task_returns_404(client):
 def test_patch_updates_only_the_supplied_fields(client, make_task):
     task = make_task(title="Original title", priority="high")
 
+    # in_progress is the one legal step from the default todo status.
     updated = client.patch(
-        f"/api/tasks/{task['id']}", json={"status": "done"}
+        f"/api/tasks/{task['id']}", json={"status": "in_progress"}
     ).json()
 
-    assert updated["status"] == "done"
+    assert updated["status"] == "in_progress"
     assert updated["title"] == "Original title"
     assert updated["priority"] == "high"
 

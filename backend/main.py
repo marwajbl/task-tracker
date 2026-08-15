@@ -12,7 +12,14 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.staticfiles import StaticFiles
 
 from backend import db, repository
-from backend.models import Priority, Status, Task, TaskCreate, TaskUpdate
+from backend.models import (
+    InvalidStatusTransition,
+    Priority,
+    Status,
+    Task,
+    TaskCreate,
+    TaskUpdate,
+)
 
 
 @asynccontextmanager
@@ -67,7 +74,10 @@ def get_task(task_id: int) -> dict:
 
 @app.patch("/api/tasks/{task_id}", response_model=Task)
 def update_task(task_id: int, payload: TaskUpdate) -> dict:
-    task = repository.update(task_id, payload)
+    try:
+        task = repository.update(task_id, payload)
+    except InvalidStatusTransition as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
     return task

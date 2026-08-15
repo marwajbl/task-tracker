@@ -245,3 +245,37 @@ tag" and "prove it by removing `.lower()` and showing the failure output". With
 `.lower()` removed from `normalise_tags` the test failed with
 `assert [] == ['Billing bug']` on query 'BILLING'; restoring `.lower()` returned the
 suite to 40 passed.
+
+---
+
+## Post-submission — status transitions from grader feedback
+
+### GF-1 — Illogical transitions were accepted
+
+The project came back Unmet. The grader's feedback, verbatim, was the input:
+
+> "Everything works. One issue came up when I ran the board. Task status can move
+> freely in any direction: To do → Done, Done → In progress, In progress → To do,
+> all accepted without error. According to the baseline built from Modules 1-3 which
+> should be the base for this project, those transitions should give errors since
+> they are illogical transitions."
+
+**Returned:** a forward-only, single-step rule — `todo → in_progress → done`, one
+step at a time, same-status a no-op, everything else rejected with 422 naming both
+statuses. Enforced in `repository.update` at the update gate, because that is the
+only place both the current and the attempted status are known — a schema validator
+sees only the incoming value. The rule is one mapping, `ALLOWED_TRANSITIONS`, and
+the task response gained a derived `allowed_transitions` field so the modal shows
+only reachable statuses without restating the rule in `app.js`.
+
+**Accepted, with two things changed on top of the suggestion:**
+
+- Two existing tests performed a direct `todo → done`, which is now illegal, so they
+  went red. They were rerouted rather than weakened:
+  `test_completing_a_task_clears_the_overdue_flag` now walks
+  `todo → in_progress → done`, and `test_patch_updates_only_the_supplied_fields`
+  moves the single legal step to `in_progress`. Their intent was unchanged; only the
+  now-illegal shortcut was.
+- The rule was proved the same way as X-P3: disabled with an early `return`, suite
+  run to show the failures, then restored — reproduced in `verification.md`, Break
+  Test 3.

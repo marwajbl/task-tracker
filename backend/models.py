@@ -27,6 +27,35 @@ class Priority(str, Enum):
     high = "high"
 
 
+# Forward-only, single-step status flow: a task advances todo → in_progress →
+# done, one column at a time. This mapping is the single source of truth for the
+# rule — the backend enforces it on every update, and the frontend can be derived
+# from it later rather than restating the allowed moves in JavaScript.
+ALLOWED_TRANSITIONS: dict[Status, set[Status]] = {
+    Status.todo: {Status.in_progress},
+    Status.in_progress: {Status.done},
+    Status.done: set(),
+}
+
+
+class InvalidStatusTransition(ValueError):
+    """Raised when a status change violates the forward-only flow."""
+
+
+def ensure_valid_transition(current: Status, new: Status) -> None:
+    """Allow a step forward or no change; reject skips and backwards moves.
+
+    Setting a status to its current value is a no-op and is permitted. Anything
+    else that is not the single legal step forward is rejected with a message
+    naming both the current and the attempted status.
+    """
+    if new != current and new not in ALLOWED_TRANSITIONS[current]:
+        raise InvalidStatusTransition(
+            f"cannot change task status from {current.value} to {new.value}: "
+            "status can only move forward one step at a time"
+        )
+
+
 def _clean_required_text(value: str, field: str) -> str:
     cleaned = value.strip()
     if not cleaned:
@@ -143,3 +172,4 @@ class Task(BaseModel):
     created_at: str
     updated_at: str
     is_overdue: bool
+    allowed_transitions: list[Status]

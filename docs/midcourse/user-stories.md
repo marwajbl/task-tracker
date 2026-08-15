@@ -119,3 +119,29 @@ normalisation runs first and the limit applies to the final set.
 
 The assistant also proposed a normalised `tags` + `task_tags` join table. Rejected
 as out of scope for this sprint; see the ADR.
+
+---
+
+## Status transitions — forward-only
+
+This rule was not in my original build. It came from **grader feedback**, not my
+own review: the board accepted any status change in any direction, and the baseline
+from Modules 1–3 requires illogical transitions to error. It is recorded here
+because the correction is now part of the feature set.
+
+### ST-1 A task advances one step at a time
+
+As a team lead, I want a task to move forward through the board in order, so the
+board reflects a real workflow rather than arbitrary jumps.
+
+Acceptance criteria
+- `todo → in_progress` is allowed.
+- `in_progress → done` is allowed.
+- `todo → done` is rejected with 422 — it skips a step.
+- Any backwards move (`in_progress → todo`, `done → in_progress`, `done → todo`) is
+  rejected with 422.
+- The 422 message names both the current and the attempted status.
+- Setting a status to its current value is a no-op: 200, and the task is unchanged.
+- Creating a task in any status is still allowed; only transitions are constrained.
+- The edit modal offers only the current status and its one legal next step, and
+  those options are derived from the backend rule, not restated in the frontend.

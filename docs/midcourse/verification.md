@@ -28,16 +28,21 @@ run.
 | Baseline (`main`) | `python -m pytest -q` | 12 passed |
 | Feature 1 — due dates | `python -m pytest -q` | 25 passed |
 | Feature 2 — tags | `python -m pytest -q` | 40 passed |
+| Transition rule — forward-only status (grader feedback) | `python -m pytest -q` | 53 passed |
 
 Final run:
 
 ```
 $ python -m pytest -q
-40 passed, 1 warning in 0.45s
+53 passed, 1 warning in 3.68s
 ```
 
-28 tests were added against a required minimum of 4: 13 in
-`tests/test_due_dates.py` and 15 in `tests/test_tags.py`.
+28 tests were added for the two features against a required minimum of 4: 13 in
+`tests/test_due_dates.py` and 15 in `tests/test_tags.py`. A later round, after the
+project came back for the status-transition rule, added 13 more in
+`tests/test_transitions.py` — every allowed pair, every rejected pair, the
+same-status no-op, and that a rejected move leaves the task unchanged on re-fetch —
+bringing the suite to 53.
 
 ## 3. Behaviour contract against a live server
 
@@ -198,3 +203,44 @@ $ python -m pytest -q
 filter lowercases the incoming query and that test stores an already-lowercase
 tag. Worth recording as a gap: it passes for a reason unrelated to what its name
 claims to protect.
+
+### Break Test 3 — the forward-only transition rule
+
+Added after the project came back Unmet on status transitions. Change: the guard
+`ensure_valid_transition` in `backend/models.py` was made a no-op with an early
+`return`, so every status change is accepted — exactly the behaviour the grader
+reported.
+
+```
+$ python -m pytest -q tests/test_transitions.py
+..FFFFFFFF...
+
+    def test_rejected_transitions_return_422_naming_both_statuses(
+        client, make_task, current, new
+    ):
+        task = make_task(title="Hold still", status=current)
+        response = client.patch(f"/api/tasks/{task['id']}", json={"status": new})
+>       assert response.status_code == 422
+E       assert 200 == 422
+
+    def test_rejected_transition_leaves_the_task_unchanged(
+        client, make_task, current, new
+    ):
+        ...
+>       assert refetched["status"] == current
+E       AssertionError: assert 'todo' == 'done'
+
+8 failed, 5 passed, 1 warning in 1.18s
+```
+
+The eight failures are the four rejected transitions returning 200 instead of 422,
+and the four re-fetch checks finding the illegal move applied (here `done → todo`
+stuck). The two allowed moves and the three same-status no-ops stayed green, which is
+what pins the rule to the rejection tests rather than to some incidental behaviour.
+
+Restored:
+
+```
+$ python -m pytest -q
+53 passed, 1 warning in 3.43s
+```
