@@ -1,0 +1,32 @@
+# Version control
+.git
+.gitignore
+
+# Virtual environments
+.venv
+venv
+
+# Python caches
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+
+# Local databases
+*.db
+
+# Not needed in the image
+tests/
+docs/
+.github/
+
+# Secrets / local env
+.env
+.env.*
+*.env
+
+# Docker + editor/OS cruft
+Dockerfile
+.dockerignore
+.DS_Store
+*.log
