@@ -1,5 +1,7 @@
 """Base suite: CRUD and the filters that existed before the mid-course features."""
 
+from app.models import MAX_ASSIGNEE_LENGTH, MAX_DESCRIPTION_LENGTH
+
 
 def test_create_task_returns_201_and_defaults(client):
     response = client.post("/api/tasks", json={"title": "Draft the release notes"})
@@ -97,3 +99,56 @@ def test_delete_removes_the_task(client, make_task):
 
 def test_delete_missing_task_returns_404(client):
     assert client.delete("/api/tasks/9999").status_code == 404
+
+
+def test_create_rejects_an_overlong_description(client):
+    response = client.post(
+        "/api/tasks",
+        json={"title": "x", "description": "d" * (MAX_DESCRIPTION_LENGTH + 1)},
+    )
+
+    assert response.status_code == 422
+
+
+def test_create_rejects_an_overlong_assignee(client):
+    response = client.post(
+        "/api/tasks",
+        json={"title": "x", "assignee": "a" * (MAX_ASSIGNEE_LENGTH + 1)},
+    )
+
+    assert response.status_code == 422
+
+
+def test_patch_rejects_an_overlong_description(client, make_task):
+    task = make_task()
+
+    response = client.patch(
+        f"/api/tasks/{task['id']}",
+        json={"description": "d" * (MAX_DESCRIPTION_LENGTH + 1)},
+    )
+
+    assert response.status_code == 422
+
+
+def test_patch_rejects_an_overlong_assignee(client, make_task):
+    task = make_task()
+
+    response = client.patch(
+        f"/api/tasks/{task['id']}",
+        json={"assignee": "a" * (MAX_ASSIGNEE_LENGTH + 1)},
+    )
+
+    assert response.status_code == 422
+
+
+def test_description_and_assignee_at_the_maximum_are_accepted(client):
+    response = client.post(
+        "/api/tasks",
+        json={
+            "title": "x",
+            "description": "d" * MAX_DESCRIPTION_LENGTH,
+            "assignee": "a" * MAX_ASSIGNEE_LENGTH,
+        },
+    )
+
+    assert response.status_code == 201

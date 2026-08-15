@@ -59,4 +59,12 @@ USER appuser
 # Document and serve on 8000; bind to 0.0.0.0 so the port is reachable from
 # outside the container.
 EXPOSE 8000
+
+# Probe the /health endpoint (added specifically for container verification).
+# Uses the venv Python via urllib rather than curl, which is not in the slim image;
+# a non-200 or a connection error makes the command exit non-zero and the
+# container is reported unhealthy.
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health').status == 200 else 1)"
+
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

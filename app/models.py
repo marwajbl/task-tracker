@@ -8,11 +8,20 @@ from datetime import date
 from enum import Enum
 from typing import Optional
 
-from pydantic import BaseModel, ConfigDict, field_validator
+from pydantic import BaseModel, ConfigDict, ValidationInfo, field_validator
 
 MAX_TITLE_LENGTH = 200
+MAX_DESCRIPTION_LENGTH = 2000
+MAX_ASSIGNEE_LENGTH = 100
 MAX_TAGS = 5
 MAX_TAG_LENGTH = 20
+
+# Length caps for the optional free-text fields, keyed by field name so the two
+# validators below can share one code path and produce a field-specific message.
+OPTIONAL_TEXT_LIMITS = {
+    "description": MAX_DESCRIPTION_LENGTH,
+    "assignee": MAX_ASSIGNEE_LENGTH,
+}
 
 
 class Status(str, Enum):
@@ -87,11 +96,17 @@ def normalise_tags(values: Optional[list[str]]) -> list[str]:
     return cleaned
 
 
-def _clean_optional_text(value: Optional[str]) -> Optional[str]:
+def _clean_optional_text(
+    value: Optional[str], field: str, max_length: int
+) -> Optional[str]:
     if value is None:
         return None
     cleaned = value.strip()
-    return cleaned or None
+    if not cleaned:
+        return None
+    if len(cleaned) > max_length:
+        raise ValueError(f"{field} cannot exceed {max_length} characters")
+    return cleaned
 
 
 class TaskCreate(BaseModel):
@@ -120,8 +135,8 @@ class TaskCreate(BaseModel):
 
     @field_validator("description", "assignee")
     @classmethod
-    def normalise_optional(cls, value: Optional[str]) -> Optional[str]:
-        return _clean_optional_text(value)
+    def normalise_optional(cls, value: Optional[str], info: ValidationInfo) -> Optional[str]:
+        return _clean_optional_text(value, info.field_name, OPTIONAL_TEXT_LIMITS[info.field_name])
 
 
 class TaskUpdate(BaseModel):
@@ -156,8 +171,8 @@ class TaskUpdate(BaseModel):
 
     @field_validator("description", "assignee")
     @classmethod
-    def normalise_optional(cls, value: Optional[str]) -> Optional[str]:
-        return _clean_optional_text(value)
+    def normalise_optional(cls, value: Optional[str], info: ValidationInfo) -> Optional[str]:
+        return _clean_optional_text(value, info.field_name, OPTIONAL_TEXT_LIMITS[info.field_name])
 
 
 class Task(BaseModel):

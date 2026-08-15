@@ -1,0 +1,7 @@
+# Test-only dependencies. Kept out of requirements.txt so the runtime image and
+# production installs do not ship test tooling. Includes the runtime deps via -r
+# so a dev environment is complete from this one file.
+-r requirements.txt
+
+pytest>=8.0
+httpx>=0.27
